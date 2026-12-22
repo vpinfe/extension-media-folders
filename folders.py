@@ -12,7 +12,7 @@ from typing import Any
 
 from . import layouts
 
-logger = logging.getLogger("vpinfe.ext.media_folders")
+logger = logging.getLogger("vpinfe.ext.media_folders.folders")
 
 LIST = "folders"
 SOURCE = "folders"
@@ -29,6 +29,7 @@ class Folders:
     def __init__(self, ctx: Any) -> None:
         self._ctx = ctx
         self._lock = threading.RLock()
+        self._building = threading.Lock()
         self._built: dict[str, tuple[layouts.Scan, float]] = {}
         self._games: dict[str, dict] = {}
         self._games_at = 0.0
@@ -73,12 +74,13 @@ class Folders:
     def _scan_of(self, folder: dict[str, str]) -> layouts.Scan | None:
         if not Path(folder["path"]).is_dir():
             return None
-        with self._lock:
-            held = self._built.get(folder["id"])
-        if held is None:
-            self.build(folder)
+        with self._building:
             with self._lock:
                 held = self._built.get(folder["id"])
+            if held is None:
+                self.build(folder)
+                with self._lock:
+                    held = self._built.get(folder["id"])
         return held[0] if held else None
 
     def refresh(self, _config: Any = None, *, now: bool = False) -> bool:
@@ -136,7 +138,7 @@ class Folders:
             if held is not None:
                 games = held[0].games()
                 what = self._ctx.t("found_one" if games == 1 else "found_other",
-                                   layout=what, count=f"{games:,}")
+                                   layout=what, count=games)
             out.append({"id": folder["id"], "name": Path(folder["path"]).name or folder["path"],
                         "path": folder["path"], "what": what,
                         "state": "" if exists else "missing"})
@@ -182,7 +184,8 @@ class Folders:
                         continue
                     seen.add(item.key)
                     out.append({"index_key": item.key, "name": item.name,
-                                "bytes": item.size, "label": label, "name_match": by_name})
+                                "bytes": item.size, "version": item.key, "label": label,
+                                "name_match": by_name})
         return out
 
     def files(self, key: str) -> str | None:

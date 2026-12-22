@@ -37,7 +37,7 @@ def _context(games: list[dict] | None = None) -> SimpleNamespace:
         t=lambda key, **params: i18n.t(f"ext.media_folders.{key}", **params),
         config=Config(), files=files,
         media_layouts=ExtensionMediaLayouts("media_folders", ["fs:read"]),
-        sources=ExtensionSources("media_folders", ("games:read",), (reach.LIBRARY,), files),
+        sources=ExtensionSources("media_folders", ("games:read",), (reach.LIBRARY,), folders=files),
         games=SimpleNamespace(existing=lambda: games if games is not None else [GAME]))
 
 
@@ -90,6 +90,15 @@ class FolderTests(unittest.TestCase):
         self.assertEqual(sorted(one["name_match"] for one in self.offered("wheel")),
                          [True, True])
         self.assertEqual([one["name_match"] for one in self.offered("backglass")], [False])
+
+    def test_a_link_leading_out_of_the_folder_is_not_offered(self):
+        outside = self.root / "elsewhere" / "Taxi (Williams 1988).png"
+        _touch(outside)
+        wheels = self.root / "Media" / "Visual Pinball" / "Wheel Images"
+        wheels.mkdir(parents=True)
+        (wheels / "Taxi (Williams 1988).png").symlink_to(outside)
+        self.add(self.root / "Media")
+        self.assertEqual(self.offered("wheel"), [])
 
     def test_a_flyer_page_shared_by_every_system_is_read(self):
         _touch(self.root / "Media" / "Visual Pinball" / "Table Images" / "Other.png")

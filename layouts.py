@@ -164,8 +164,18 @@ def _key(root: Path, entry: os.DirEntry[str]) -> str:
     return hashlib.sha1(relative.encode("utf-8", "surrogatepass")).hexdigest()[:16]
 
 
+def _inside(root: Path, path: str) -> bool:
+    try:
+        Path(os.path.realpath(path)).relative_to(os.path.realpath(root))
+    except (OSError, ValueError):
+        return False
+    return True
+
+
 def _add(scan: Scan, root: Path, entry: os.DirEntry[str], name: str, kind: str,
          vps: str = "") -> None:
+    if entry.is_symlink() and not _inside(root, entry.path):
+        return
     key = f"{scan.prefix}.{_key(root, entry)}"
     item = Item(kind=kind, key=key, path=entry.path, name=entry.name, size=_size(entry))
     scan.paths[key] = entry.path
