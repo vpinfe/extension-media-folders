@@ -5,7 +5,7 @@
   "action.add.description": "b92ab70bd6e0",
   "action.add.done": "7a7cd7455286",
   "action.add.folder": "5342e7c2f415",
-  "action.add.help": "206fb3576b58",
+  "action.add.help": "b468b99aa3ad",
   "action.add.known": "5f6f95189280",
   "action.add.label": "11134bcf1267",
   "action.add.layout": "c897398e6832",
@@ -14,8 +14,8 @@
   "action.add.nothing": "07d444cca740",
   "action.add.path": "5342e7c2f415",
   "description": "eafa0c28e01e",
-  "found_one": "eb3e9572a4e2",
-  "found_other": "9a7f52266a73",
+  "found_one": "44c8db9bc0f9",
+  "found_other": "91379f63b388",
   "layout.pinballx": "24dc024ab67a",
   "layout.plain": "99177f6bcefd",
   "layout.popper": "fc029f9b5a63",
@@ -28,8 +28,9 @@
   "list.folders.title": "c83cd41d5b8d",
   "list.folders.verb.remove.confirm": "618b3cdec30d",
   "list.folders.verb.remove.label": "9469a102f04e",
+  "name": "3edffedb753c",
   "sends": "e32fb56b6d8b",
   "source": "c83cd41d5b8d",
-  "verb.remove.done_one": "efd5b3a10c6b",
-  "verb.remove.done_other": "fb16a5ec6544"
+  "verb.remove.done_one": "e864abf33919",
+  "verb.remove.done_other": "7ac2ea3efbf5"
 }
