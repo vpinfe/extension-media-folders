@@ -1,6 +1,6 @@
 {
   "name": "Media Folders",
-  "description": "Media from folders you already keep, as a place to fill what a game is missing",
+  "description": "Gets missing media from folders you already have",
   "sends": "Reads your folders.  Sends nothing.",
   "source": "Media Folders",
   "layout.popper": "Popper media",

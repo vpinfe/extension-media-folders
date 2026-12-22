@@ -60,7 +60,7 @@ def register(ctx: Any) -> None:
 
     ctx.ui.action("add", AddFolder(), icon="folder", tier=PROTECTED)
     ctx.ui.list(
-        held.LIST, store.rows, area="panel", icon="folder", tier=PROTECTED,
+        held.LIST, store.rows, area="panel", tier=PROTECTED,
         columns=[{"field": "name", "under": ["path"], "identifier": True},
                  {"field": "what"},
                  {"field": "state", "kind": "state", "states": {"missing": {"tier": "warn"}}}],
