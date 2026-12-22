@@ -91,6 +91,14 @@ class FolderTests(unittest.TestCase):
                          [True, True])
         self.assertEqual([one["name_match"] for one in self.offered("backglass")], [False])
 
+    def test_the_install_folder_reads_the_media_folder_inside_it(self):
+        media = self.root / "PinballX" / "Media"
+        _touch(media / "Visual Pinball" / "Wheel Images" / "Taxi (Williams 1988).png")
+        _touch(media / "Flyer Images" / "Front" / "Taxi (Williams 1988).png")
+        self.assertEqual(self.add(self.root / "PinballX")["layout"], "pinballx")
+        self.assertEqual(len(self.offered("wheel")), 1)
+        self.assertEqual(len(self.offered("flyer")), 1)
+
     def test_a_link_leading_out_of_the_folder_is_not_offered(self):
         outside = self.root / "elsewhere" / "Taxi (Williams 1988).png"
         _touch(outside)

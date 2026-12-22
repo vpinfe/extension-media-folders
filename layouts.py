@@ -224,15 +224,24 @@ def detect(folder: Path, holds_popper: Callable[[Path], bool],
     if holds_popper(folder) or any(holds_popper(Path(e.path)) for e in _scan(folder)
                                    if _is_dir(e)):
         return POPPER
-    own = _pinballx_folders(folder, pinballx_kinds)
-    if own or any(_pinballx_folders(Path(e.path), pinballx_kinds) for e in _scan(folder)
-                  if _is_dir(e)):
+    if any(_pinballx_holds(base, pinballx_kinds) for base in _pinballx_bases(folder)):
         return PINBALLX
     if _tables_held(folder):
         return TABLES
     if any(_plain(entry.name) for entry in _files(folder)):
         return PLAIN
     return ""
+
+
+def _pinballx_bases(folder: Path) -> list[Path]:
+    """`folder`, and the `Media` folder inside it where the person gave the install folder."""
+    media = _dirs(folder).get("media")
+    return [folder, folder / media] if media else [folder]
+
+
+def _pinballx_holds(base: Path, kinds: dict[str, str]) -> bool:
+    return bool(_pinballx_folders(base, kinds)) or any(
+        _pinballx_folders(Path(e.path), kinds) for e in _scan(base) if _is_dir(e))
 
 
 def _pinballx_folders(folder: Path, kinds: dict[str, str]) -> list[tuple[str, Path]]:
@@ -289,14 +298,15 @@ def read(folder: Path, layout: str, prefix: str,
                 (popper_kinds.get(asked, asked), root / on_disk)
                 for asked, on_disk in popper_dirs(root) if asked in popper_kinds])
     elif layout == PINBALLX:
-        roots = [folder] if _pinballx_folders(folder, pinballx_kinds) else [
-            Path(e.path) for e in _scan(folder)
-            if _is_dir(e) and _pinballx_folders(Path(e.path), pinballx_kinds)]
-        for root in roots:
-            _read_kind_folders(scan, folder, _pinballx_folders(root, pinballx_kinds))
         shared = {name: kind for name, kind in pinballx_kinds.items()
                   if name.split("/")[0] in _SHARED}
-        _read_kind_folders(scan, folder, _kind_dirs(shared, folder))
+        for base in _pinballx_bases(folder):
+            roots = [base] if _pinballx_folders(base, pinballx_kinds) else [
+                Path(e.path) for e in _scan(base)
+                if _is_dir(e) and _pinballx_folders(Path(e.path), pinballx_kinds)]
+            for root in roots:
+                _read_kind_folders(scan, folder, _pinballx_folders(root, pinballx_kinds))
+            _read_kind_folders(scan, folder, _kind_dirs(shared, base))
     elif layout == TABLES:
         for table in _tables_held(folder):
             vps = _vps_of(table)
