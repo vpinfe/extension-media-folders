@@ -1,4 +1,5 @@
 {
+  "name": "Media Folders",
   "description": "Media from folders you already keep, as a place to fill what a game is missing",
   "sends": "Reads your folders.  Sends nothing.",
   "source": "Your Folders",
@@ -21,7 +22,7 @@
   "verb.remove.done_other": "Removed {count:n} folders",
   "action.add.label": "Add a Folder",
   "action.add.description": "Read a folder of media you already have",
-  "action.add.help": "Choose a folder of media from Popper, PinballX or PinballY, another tables folder, or files named for the game.  It is only read.",
+  "action.add.help": "Popper, PinballX, PinballY or files named for the game.  Only read.",
   "action.add.path": "Folder",
   "action.add.confirm": "Add Folder",
   "action.add.no_path": "Choose a folder",
