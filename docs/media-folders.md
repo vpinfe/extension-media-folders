@@ -27,7 +27,7 @@ is offered on the **On this device** tab marked **Name Match**.  It is never use
 
 ## Order
 
-Your Folders is first in the order under **Media > Sources** when the first folder is added, so a
+Media Folders is first in the order under **Media > Sources** when the first folder is added, so a
 file you already have is used before one is fetched.  Move it to the bottom to use it only for what
 no other source has.  It never flags a newer version.
 

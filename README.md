@@ -10,6 +10,6 @@ It comes with VPinFE and is on from the start.  With no folders added it does no
 - **Offers files to pick from.**  The **On this device** tab of Add and Replace lists what your folders hold for a slot, under the folder's name.  A file found only by another form of the game's name is marked **Name Match** and is never used on its own.
 - **Leaves your folders alone.**  Nothing in them is moved, renamed, changed or deleted.  A file you use is copied into your tables folder, so it takes its space twice.
 
-To stop using it, remove its folders under **Library > Your Folders**, or move it down the list under **Media > Sources**.
+To stop using it, remove its folders in its panel under **Extensions**, or turn it off under **Media > Sources**.
 
 See [docs/media-folders.md](docs/media-folders.md) for the details.
