@@ -6,10 +6,10 @@ Media Folders reads media you already keep in folders and offers it for what a g
 
 Each folder you add is read as one of:
 
-- **Popper media** - a `POPMedia` folder, or the folder of one emulator inside it.
+- **PinUP Popper media** - a `POPMedia` folder, or the folder of one emulator inside it.
 - **PinballX or PinballY media** - a `Media` folder, or the folder of one system inside it, with the
   Instruction Cards and Flyer Images every system shares.
-- **Tables folder** - a folder of VPX tables with a folder for each game, holding `(Backglass)
+- **Table folders with media** - a folder of VPX tables with a folder for each game, holding `(Backglass)
   name.png` style files or a `medias` folder.
 - **Folder of files** - files named for the game and what they are, such as `Taxi - wheel.png` or
   `Taxi_backglass.mp4`.
@@ -27,7 +27,7 @@ is offered on the **On this device** tab marked **Name Match**.  It is never use
 
 ## Order
 
-Media Folders is first in the order under **Media > Sources** when the first folder is added, so a
+Media Folders is first in the order under **Settings > Library > Media** when the first folder is added, so a
 file you already have is used before one is fetched.  Move it to the bottom to use it only for what
 no other source has.  It never flags a newer version.
 

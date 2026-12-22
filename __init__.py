@@ -15,57 +15,85 @@ def register(ctx: Any) -> None:
     store = held.Folders(ctx)
     store.declare()
 
+    def chosen(values: dict) -> str:
+        return str(values.get("path") or "").strip()
+
+    def changed_id(values: dict) -> str:
+        return str(next(iter(values.get("rows") or []), ""))
+
+    def looked(values: dict, changing: str = "") -> dict:
+        wanted = chosen(values)
+        if not wanted:
+            return {"ready": False}
+        folder = Path(wanted).expanduser()
+        if not folder.is_dir():
+            return {"ready": False, "reason": ctx.t("action.add.not_found")}
+        same = store.is_at(changing, wanted)
+        if store.known(wanted) and not same:
+            return {"ready": False, "reason": ctx.t("action.add.known")}
+        layout = store.detect(folder)
+        if not layout:
+            return {"ready": False, "reason": ctx.t("action.add.nothing")}
+        return {"ready": not same, "notes": [store.preview(wanted, layout)]}
+
+    def asked(confirm: str, path: str = "") -> dict:
+        return {"fields": [{"key": "path", "type": "path", "wants": "dir",
+                            "label": ctx.t("action.add.path"), "value": path}],
+                "confirm": ctx.t(confirm), "live": True, "ready": False}
+
     class AddFolder:
         def ask(self, step: str = "") -> dict:
-            return {"help": ctx.t("action.add.help"),
-                    "fields": [{"key": "path", "type": "path", "wants": "dir",
-                                "label": ctx.t("action.add.path")}],
-                    "confirm": ctx.t("action.add.confirm")}
+            return asked("action.add.confirm")
 
         def check(self, values: dict) -> dict:
-            wanted = str(values.get("path") or "").strip()
-            if not wanted:
-                return {"ready": False, "reason": ctx.t("action.add.no_path")}
-            folder = Path(wanted).expanduser()
-            if not folder.is_dir():
-                return {"ready": False, "reason": ctx.t("action.add.not_found")}
-            if store.known(wanted):
-                return {"ready": False, "reason": ctx.t("action.add.known")}
-            layout = store.detect(folder)
-            if not layout:
-                return {"ready": False, "reason": ctx.t("action.add.nothing")}
-            return {"ready": True,
-                    "summary": [[ctx.t("action.add.folder"), str(folder)],
-                                [ctx.t("action.add.layout"), ctx.t(f"layout.{layout}")]],
-                    "notes": [ctx.t("action.add.copies")]}
+            return looked(values)
 
         def run(self, values: dict) -> str:
-            wanted = str(values.get("path") or "").strip()
-            folder = Path(wanted).expanduser()
-            layout = store.detect(folder) if folder.is_dir() and not store.known(wanted) else ""
-            if not layout:
-                return ctx.t("action.add.nothing")
-            added = store.add(wanted, layout)
-            games = next((one for one in store.rows() if one["id"] == added["id"]), {})
-            return ctx.t("action.add.done", what=games.get("what", ""))
+            found = looked(values)
+            if not found["ready"]:
+                return found.get("reason", "")
+            wanted = chosen(values)
+            added = store.add(wanted, store.detect(Path(wanted).expanduser()))
+            return ctx.t("action.add.done", path=added["path"])
+
+    class ChangeFolder:
+        def ask(self, step: str = "", rows: list[str] | None = None) -> dict:
+            held = {one["id"]: one["path"] for one in store.held()}
+            return asked("action.change.confirm",
+                         held.get(changed_id({"rows": rows}), ""))
+
+        def check(self, values: dict) -> dict:
+            return looked(values, changed_id(values))
+
+        def run(self, values: dict) -> str:
+            found = looked(values, changed_id(values))
+            if not found["ready"]:
+                return found.get("reason", "")
+            wanted = chosen(values)
+            store.change(changed_id(values), wanted,
+                         store.detect(Path(wanted).expanduser()))
+            return ""
 
     def remove(rows: list[dict]) -> str:
         count = store.remove([str(one["id"]) for one in rows])
-        return ctx.t("verb.remove.done_one" if count == 1 else "verb.remove.done_other",
-                     count=count)
+        if count == 1 and len(rows) == 1:
+            return ctx.t("verb.remove.done_one", path=rows[0]["path"])
+        return ctx.t("verb.remove.done_other", count=count)
 
     def refresh_now() -> str:
         store.refresh(now=True)
         return ctx.t("act.refresh.done")
 
     ctx.ui.action("add", AddFolder(), icon="folder", tier=PROTECTED)
+    ctx.ui.action("change", ChangeFolder(), icon="folder", tier=PROTECTED)
     ctx.ui.list(
         held.LIST, store.rows, area="panel", tier=PROTECTED,
-        columns=[{"field": "name", "under": ["path"], "identifier": True},
-                 {"field": "what"},
+        columns=[{"field": "path", "kind": "path", "under": ["what"], "identifier": True},
                  {"field": "state", "kind": "state", "states": {"missing": {"tier": "warn"}}}],
-        verbs=[{"key": "remove", "run": remove, "danger": True}],
+        verbs=[{"key": "change", "action": "change", "one": True},
+               {"key": "remove", "run": remove, "danger": True, "undo": store.put_back}],
         acts={"refresh": refresh_now},
+        order=store.reorder,
         add="add")
     ctx.sources.contribute(
         held.SOURCE, ctx.t("source"), layouts.KINDS_SERVED,

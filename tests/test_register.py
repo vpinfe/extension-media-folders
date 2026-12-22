@@ -24,11 +24,13 @@ class RegisterTests(unittest.TestCase):
             extension.register(ctx)
             source = sources.get("media_folders.folders")
         assert source is not None
-        self.assertEqual(recorded["actions"][0][1]["tier"], contract.PROTECTED)
+        self.assertEqual({key: kw["tier"] for key, kw in recorded["actions"]},
+                         {"add": contract.PROTECTED, "change": contract.PROTECTED})
         key, shown = recorded["lists"][0]
         self.assertEqual(shown["tier"], contract.PROTECTED)
         self.assertEqual(shown["add"], "add")
-        self.assertTrue(shown["verbs"][0]["danger"])
+        removing = next(one for one in shown["verbs"] if one["key"] == "remove")
+        self.assertTrue(removing["danger"])
         self.assertIsNotNone(source.files)
         self.assertEqual(source.status(), "no_folders")
         self.assertFalse(source.newer)

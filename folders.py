@@ -33,6 +33,8 @@ class Folders:
         self._built: dict[str, tuple[layouts.Scan, float]] = {}
         self._games: dict[str, dict] = {}
         self._games_at = 0.0
+        # What was taken off the list since this started, and where it stood, for Undo.
+        self._removed: dict[str, tuple[list[str], dict[str, str]]] = {}
 
     def held(self) -> list[dict[str, str]]:
         try:
@@ -101,22 +103,41 @@ class Folders:
         held = self.held()
         if not held:
             return "no_folders"
-        if not any(Path(one["path"]).is_dir() for one in held):
-            return "folder_not_found"
-        return "ready"
+        there = [Path(one["path"]).is_dir() for one in held]
+        if all(there):
+            return "ready"
+        return "some_folders_missing" if any(there) else "folder_not_found"
+
+    def _folder(self, path: str, layout: str) -> dict[str, str]:
+        resolved = str(Path(path).expanduser().resolve())
+        return {"id": _id_of(resolved), "path": resolved, "layout": layout}
 
     def add(self, path: str, layout: str) -> dict[str, str]:
-        resolved = str(Path(path).expanduser().resolve())
         held = self.held()
-        folder = {"id": _id_of(resolved), "path": resolved, "layout": layout}
+        folder = self._folder(path, layout)
         self._save([*held, folder])
         self.build(folder)
         if not held:
             self._ctx.sources.put_first(SOURCE)
         return folder
 
+    def change(self, folder_id: str, path: str, layout: str) -> None:
+        """Point a listed folder somewhere else, keeping its place in the list."""
+        folder = self._folder(path, layout)
+        self._save([folder if one["id"] == folder_id else one for one in self.held()])
+        with self._lock:
+            self._built.pop(folder_id, None)
+        self.build(folder)
+
+    def reorder(self, ids: list[str]) -> None:
+        held = {one["id"]: one for one in self.held()}
+        self._save([held[one] for one in ids if one in held])
+
     def remove(self, ids: list[str]) -> int:
         held = self.held()
+        order = [one["id"] for one in held]
+        self._removed.update({one["id"]: (order[at + 1:], one)
+                              for at, one in enumerate(held) if one["id"] in ids})
         kept = [one for one in held if one["id"] not in ids]
         self._save(kept)
         with self._lock:
@@ -124,24 +145,46 @@ class Folders:
                 self._built.pop(one, None)
         return len(held) - len(kept)
 
+    def put_back(self, ids: list[str]) -> None:
+        """Return removed folders, each ahead of the ones it was ahead of."""
+        held = self.held()
+        taken = sorted((self._removed.pop(one) for one in ids if one in self._removed),
+                       key=lambda each: len(each[0]))
+        for after, folder in taken:
+            listed = [one["id"] for one in held]
+            if folder["id"] not in listed:
+                held.insert(min((listed.index(one) for one in after if one in listed),
+                                default=len(listed)), folder)
+        self._save(held)
+
     def known(self, path: str) -> bool:
         resolved = str(Path(path).expanduser().resolve())
         return any(one["path"] == resolved for one in self.held())
 
+    def is_at(self, folder_id: str, path: str) -> bool:
+        """Whether the listed folder `folder_id` is the one at `path`."""
+        resolved = str(Path(path).expanduser().resolve())
+        return any(one["id"] == folder_id and one["path"] == resolved for one in self.held())
+
+    def described(self, layout: str, games: int | None = None) -> str:
+        label = self._ctx.t(f"layout.{layout}")
+        if games is None:
+            return label
+        return self._ctx.t("found_one" if games == 1 else "found_other",
+                           layout=label, count=games)
+
+    def preview(self, path: str, layout: str) -> str:
+        """What a folder that is not yet listed holds."""
+        return self.described(layout, self._read(self._folder(path, layout)).games())
+
     def rows(self) -> list[dict[str, Any]]:
         out = []
         for folder in self.held():
-            exists = Path(folder["path"]).is_dir()
-            with self._lock:
-                held = self._built.get(folder["id"])
-            what = self._ctx.t(f"layout.{folder['layout']}")
-            if held is not None:
-                games = held[0].games()
-                what = self._ctx.t("found_one" if games == 1 else "found_other",
-                                   layout=what, count=games)
-            out.append({"id": folder["id"], "name": Path(folder["path"]).name or folder["path"],
-                        "path": folder["path"], "what": what,
-                        "state": "" if exists else "missing"})
+            scan = self._scan_of(folder)
+            out.append({"id": folder["id"], "path": folder["path"],
+                        "what": self.described(folder["layout"],
+                                               None if scan is None else scan.games()),
+                        "state": "" if Path(folder["path"]).is_dir() else "missing"})
         return out
 
     def _game(self, who: dict) -> dict | None:

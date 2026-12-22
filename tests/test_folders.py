@@ -169,6 +169,28 @@ class FolderTests(unittest.TestCase):
         self.assertIsNone(self.store.files(key))
         self.assertEqual(self.store.state(), "no_folders")
 
+    def test_undo_puts_a_removed_folder_back_where_it_was(self):
+        first = self._one_wheel()
+        _touch(self.root / "more" / "Taxi (Williams 1988) - wheel.png")
+        second = self.add(self.root / "more")
+        self.store.remove([first["id"]])
+        self.store.put_back([first["id"]])
+        self.assertEqual([one["id"] for one in self.store.rows()],
+                         [first["id"], second["id"]])
+        self.assertEqual(len(self.offered("wheel")), 2)
+
+    def test_two_removals_undone_oldest_first_keep_their_order(self):
+        first = self._one_wheel()
+        for name in ("more", "last"):
+            _touch(self.root / name / "Taxi (Williams 1988) - wheel.png")
+        second, third = self.add(self.root / "more"), self.add(self.root / "last")
+        self.store.remove([first["id"]])
+        self.store.remove([second["id"]])
+        self.store.put_back([first["id"]])
+        self.store.put_back([second["id"]])
+        self.assertEqual([one["id"] for one in self.store.rows()],
+                         [first["id"], second["id"], third["id"]])
+
     def test_state_follows_the_folders(self):
         self.assertEqual(self.store.state(), "no_folders")
         self._one_wheel()
@@ -177,6 +199,14 @@ class FolderTests(unittest.TestCase):
         self.assertEqual(self.store.state(), "folder_not_found")
         self.assertEqual(self.offered("wheel"), [])
         self.assertEqual(self.store.rows()[0]["state"], "missing")
+
+    def test_one_missing_folder_of_two_is_reported_and_the_other_still_offers(self):
+        self._one_wheel()
+        _touch(self.root / "more" / "Taxi (Williams 1988) - wheel.png")
+        self.add(self.root / "more")
+        shutil.rmtree(self.root / "POPMedia")
+        self.assertEqual(self.store.state(), "some_folders_missing")
+        self.assertEqual(len(self.offered("wheel")), 1)
 
     def test_only_the_first_folder_puts_the_source_first(self):
         self._one_wheel()
