@@ -19,11 +19,11 @@ VPinFE says which it found on the folder's row, with the number of games it foun
 ## How a game is matched
 
 A file belongs to a game when its name is the game's folder name, or when its folder in a tables
-folder carries the game's VPS id.  These are filled in on their own where **Get media for new
-games** is on.
+folder carries the game's VPS id.  These are filled in on their own where **Get Media for New
+Games** is on.
 
 A file found only by another form of the name, such as the game's title or its table file's name,
-is offered on the **On this device** tab marked **Name Match**.  It is never used unless you pick it.
+is offered on the tab for this device in Add and Replace, marked **Name Match**.  It is never used unless you pick it.
 
 ## Order
 

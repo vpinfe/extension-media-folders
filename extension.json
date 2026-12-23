@@ -1,6 +1,7 @@
 {
   "name": "media_folders",
   "version": "1.0.0",
+  "min_vpinfe": "3.2.0",
   "author": "VPinFE",
   "home": "https://github.com/vpinfe/extension-media-folders/blob/main/docs/media-folders.md",
   "source": "https://github.com/vpinfe/extension-media-folders",
